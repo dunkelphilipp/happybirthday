@@ -14,13 +14,13 @@
 
   // ?vorschau spielt den Ablauf vor Mitternacht mit einem 8-Sekunden-Countdown durch
   const preview = new URLSearchParams(location.search).has('vorschau');
-  const KEY = preview ? 'fuerdich-vorschau' : 'fuerdich';
+  const KEY = 'fuerdich-2';
   let target = TARGET, offset = 0;
   const now = () => Date.now() + offset;
 
   const store = {
-    get() { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && Date.now() - s.t < KEEP ? s : null; } catch { return null; } },
-    set(stage) { try { localStorage.setItem(KEY, JSON.stringify({ stage, t: Date.now() })); } catch {} },
+    get() { if (preview) return null; try { const s = JSON.parse(localStorage.getItem(KEY)); return s && Date.now() - s.t < KEEP ? s : null; } catch { return null; } },
+    set(stage, spot = false) { if (preview) return; try { localStorage.setItem(KEY, JSON.stringify({ stage, spot, t: Date.now() })); } catch {} },
     clear() { try { localStorage.removeItem(KEY); } catch {} }
   };
 
@@ -128,48 +128,54 @@
     $('open').hidden = false;
   }
 
-  /* 2. Sternensuche mit Koordinaten */
+  /* 2. Sternensuche mit Hinweisen */
   const STAR = '<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 1l3.700 11.300L31 16l-11.300 3.700L16 31l-3.700-11.300L1 16l11.300-3.700z"/></svg>';
-  function hunt(done) {
+  function hunt() {
     $('hunt').innerHTML = `
-      <h2 id="ht">Drei Sterne, drei Hinweise</h2>
+      <h2>Drei Sterne, drei Hinweise</h2>
       <div class="sky">${HINTS.map((_, i) => `<button class="star" aria-label="Stern ${i + 1}">${STAR}</button>`).join('')}</div>
       <p id="hint" aria-live="polite">Tippe die leuchtenden Sterne an.</p>
-      <div class="coords" id="coords">${COORDS.map(c => `<i>${c.replace(/\d/g, '•')}</i>`).join('')}</div>
-      <div class="find" id="find" hidden>
-        <p>Das sind Koordinaten. Kopiere sie, füge sie in Google Maps ins Suchfeld ein und schau, wo du landest.</p>
-        <div class="row">
-          <button class="btn" id="copy">Koordinaten kopieren</button>
-          <a class="btn ghost" href="https://www.google.com/maps" target="_blank" rel="noopener">Google Maps öffnen</a>
-        </div>
-        <button class="btn ghost" id="found">Gefunden! Was machen wir da?</button>
-      </div>`;
-    const stars = [...document.querySelectorAll('.star')], bits = [...$('coords').children];
-    const light = i => { stars[i].classList.add('on'); bits[i].classList.add('on'); bits[i].textContent = COORDS[i]; };
-    const finish = () => {
-      $('ht').textContent = 'Wohin führt das?';
-      $('find').hidden = false;
-      store.set('hunt');
-    };
+      <button class="btn wait" id="reveal" disabled>Geschenk enthüllen</button>`;
+    const stars = [...document.querySelectorAll('.star')];
     stars.forEach((s, i) => s.onclick = async () => {
-      light(i);
+      s.classList.add('on');
       $('hint').textContent = HINTS[i];
-      if (stars.every(x => x.classList.contains('on')) && $('find').hidden) { await wait(1400); finish(); $('find').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'end' }); }
+      if (stars.every(x => x.classList.contains('on')) && $('reveal').disabled) {
+        await wait(900);
+        $('reveal').disabled = false;
+        $('reveal').classList.remove('wait');
+      }
+    });
+    $('reveal').onclick = () => { store.set('gift'); gift(); };
+    show('hunt');
+  }
+
+  /* Koordinaten: drei Felder aufdecken, kopieren, in Google Maps einfügen */
+  function locate(done) {
+    const bits = [...$('coords').children];
+    const open = i => { bits[i].classList.add('on'); bits[i].textContent = COORDS[i]; bits[i].disabled = true; };
+    const finish = () => {
+      $('spotHint').textContent = 'Kopiere die Koordinaten, öffne Google Maps und füge sie dort ins Suchfeld ein.';
+      $('find').hidden = false;
+      $('strada').hidden = false;
+    };
+    bits.forEach((b, i) => b.onclick = () => {
+      open(i);
+      if (bits.every(x => x.disabled)) { finish(); store.set('gift', true); }
     });
     $('copy').onclick = async e => {
       const text = COORDS.join('');
       let ok = false;
       try { await navigator.clipboard.writeText(text); ok = true; } catch {
-        const r = document.createRange(); r.selectNodeContents($('coords'));
-        const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+        const t = document.createElement('textarea');
+        t.value = text; t.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.append(t); t.select();
         try { ok = document.execCommand('copy'); } catch {}
+        t.remove();
       }
-      e.target.textContent = ok ? 'Kopiert' : 'Bitte oben markieren und kopieren';
-      store.set('hunt');
+      e.target.textContent = ok ? 'Kopiert' : 'Nicht geklappt, bitte abtippen';
+      store.set('gift', true);
     };
-    $('found').onclick = () => { store.set('gift'); gift(); };
-    if (done) { stars.forEach((_, i) => light(i)); $('hint').textContent = 'Alle Sterne gefunden.'; finish(); }
-    show('hunt');
+    if (done) { bits.forEach((_, i) => open(i)); finish(); }
   }
 
   /* 3. Geschenk */
@@ -180,24 +186,34 @@
       text: 'Wenn es im Tal ruhig wird, kuscheln wir uns in die Jurte, das runde Zelt der Nomaden aus Holz und Stoff.' },
     { img: 'fruehstueck.jpg', alt: 'Rustikale Brotlaibe mit Weizenähren', title: 'Morgens ausschlafen',
       text: 'Das Frühstück kommt aus der Region: hausgemacht und bio.' },
-    { img: 'strada-alta.jpg', alt: 'Fenster mit Holzläden und Kakteen in Calonico an der Strada Alta', title: 'Danach auf die Strada Alta',
-      text: 'Der Panoramaweg führt direkt durch Osco und verbindet die alten Bergdörfer der Leventina. Zu Fuss oder mit dem Velo, wie wir Lust haben.' }
+    { img: 'strada-alta.jpg', alt: 'Fenster mit Holzläden und Kakteen in Calonico an der Strada Alta', title: 'Tagsüber auf die Strada Alta',
+      text: 'Unsere Jurte steht oberhalb von Osco im Tessin. Der Panoramaweg führt direkt durchs Dorf und verbindet die alten Bergdörfer der Leventina. Zu Fuss oder mit dem Velo, wie wir Lust haben.' }
   ];
   const CREDITS = 'Fotos: Feuer, Sterne und Brot von <a href="https://unsplash.com" target="_blank" rel="noopener">Unsplash</a>. Fenster in Calonico: <a href="https://commons.wikimedia.org/wiki/File:Calonico-Strada-Alta.jpg" target="_blank" rel="noopener">GabrielleMerk</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, zugeschnitten.';
-  function gift() {
+  const moment = m => `
+          <article class="moment">
+            <div class="pic"><img src="img/${m.img}" alt="${m.alt}" width="1200" height="900"></div>
+            <div><h2>${m.title}</h2><p>${m.text}</p></div>
+          </article>`;
+  function gift(spot = false) {
     $('gift').innerHTML = `
       <section class="reveal">
         <h1>Eine Nacht in der Jurte</h1>
-        <p>Nur wir zwei, oben in Osco im Tessin.</p>
+        <p>Nur wir zwei, oben in den Bergen.</p>
         <button class="btn more" id="more">Was uns erwartet</button>
       </section>
       <div class="sheet" id="sheet">
-        <div class="wrap">${MOMENTS.map(m => `
-          <article class="moment">
-            <div class="pic"><img src="img/${m.img}" alt="${m.alt}" loading="lazy" width="1200" height="900"></div>
-            <div><h2>${m.title}</h2><p>${m.text}</p></div>
-          </article>`).join('')}
-        </div>
+        <div class="wrap">${MOMENTS.slice(0, 3).map(moment).join('')}</div>
+        <section class="spot wrap" id="spot">
+          <h2>Und wo steht unsere Jurte?</h2>
+          <p id="spotHint">Tippe die drei Felder an und decke den Ort auf.</p>
+          <div class="coords" id="coords">${COORDS.map((_, i) => `<button aria-label="Feld ${i + 1} aufdecken">?</button>`).join('')}</div>
+          <div class="row" id="find" hidden>
+            <button class="btn" id="copy">Koordinaten kopieren</button>
+            <a class="btn ghost" href="https://www.google.com/maps" target="_blank" rel="noopener">Google Maps öffnen</a>
+          </div>
+        </section>
+        <div class="wrap" id="strada" hidden>${moment(MOMENTS[3])}</div>
         <section class="letter"><div class="wrap">
           <p class="hb">Happy Birthday! Happy Birthday! Happy Birthday! Happy Birthday! Happy Birthday! Happy Birthday! Happy Birthday! Happy Birthday! Happy Birthday! Happy Birthday! Happy Birthday! Happy Birthday! Happy Birthday! 🥳🥳🥳🥳🥳</p>
           <p>Ich freue mich auf ein weiteres super Jahr mit dir! ❤️ Auf entspannte Zweisamkeit und tolle Abenteuer. Ich denk mit dem Geschenk können wir beides super kombinieren 😘</p>
@@ -211,11 +227,13 @@
       </div>`;
     fireworks(false);
     show('gift');
+    locate(spot);
+    if (spot) $('spot').scrollIntoView();
     $('more').onclick = () => $('sheet').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
     $('again').onclick = () => { store.clear(); location.reload(); };
   }
 
-  $('open').onclick = () => { fireworks(false); hunt(false); };
+  $('open').onclick = () => { fireworks(false); hunt(); };
   addEventListener('resize', () => { drawStars(); sizeFw(); });
   drawStars(); sizeFw();
 
@@ -223,7 +241,7 @@
     if (preview) target = Date.now() + 8000;
     else await syncClock();
     const saved = store.get();
-    if (saved && (preview || now() >= target)) return saved.stage === 'gift' ? gift() : hunt(true);
+    if (saved && (preview || now() >= target)) return gift(saved.spot);
     countdown();
   })();
 })();

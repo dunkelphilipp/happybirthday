@@ -128,7 +128,87 @@
     $('open').hidden = false;
   }
 
-  /* 2. Sternensuche mit Hinweisen */
+  /* 2a. Rucksack packen */
+  const PACK = [
+    ['🔦', 'Taschenlampe', 'Gute Wahl. Es wird richtig dunkel.', true],
+    ['💻', 'Laptop', 'Der hat frei. Und du auch.', false],
+    ['🪥', 'Zahnbürste', 'Unbedingt. Wir bleiben über Nacht.', true],
+    ['⏰', 'Wecker', 'Bloss nicht. Wir schlafen aus.', false],
+    ['👠', 'High Heels', 'Lieber Schuhe mit Profil.', false],
+    ['🃏', 'Kartenspiel', 'Ja! Für einen langen Abend zu zweit.', true]
+  ];
+  const next = label => `<button class="btn wait" id="next" disabled>${label}</button>`;
+  const unlock = async () => { await wait(700); $('next').disabled = false; $('next').classList.remove('wait'); };
+
+  function pack() {
+    $('hunt').innerHTML = `
+      <h2>Pack deinen Rucksack</h2>
+      <div class="items">${PACK.map(p => `<button class="item"><span aria-hidden="true">${p[0]}</span>${p[1]}</button>`).join('')}</div>
+      <p class="say" id="say" aria-live="polite">Drei Dinge brauchst du. Welche?</p>
+      <p class="bag"><span aria-hidden="true">🎒</span> <b id="count">0 von 3</b> eingepackt</p>
+      ${next('Los geht’s')}`;
+    let n = 0;
+    document.querySelectorAll('.item').forEach((b, i) => b.onclick = () => {
+      const [, , text, yes] = PACK[i];
+      $('say').textContent = text;
+      b.disabled = true;
+      b.classList.add(yes ? 'in' : 'out');
+      if (yes) { $('count').textContent = `${++n} von 3`; if (n === 3) unlock(); }
+    });
+    $('next').onclick = lights;
+    show('hunt');
+  }
+
+  /* 2b. Alltag ausknipsen, dabei erscheinen die Sterne */
+  const LIGHTS = ['E-Mails', 'Termine', 'Wäsche', 'Stau', 'Einkaufsliste', 'Nachrichten'];
+  function lights() {
+    $('hunt').innerHTML = `
+      <h2>Knips den Alltag aus</h2>
+      <div class="house">${LIGHTS.map(l => `<button class="win">${l}</button>`).join('')}</div>
+      <p class="say" id="say" aria-live="polite">Viel zu hell hier. Tippe die Fenster an.</p>
+      ${next('Weiter')}`;
+    $('stars').style.opacity = .08;
+    let n = 0;
+    document.querySelectorAll('.win').forEach(b => b.onclick = () => {
+      b.disabled = true;
+      $('stars').style.opacity = .08 + .92 * (++n / LIGHTS.length) ** 1.5;
+      if (n === 3) $('say').textContent = 'Es wird schon ruhiger.';
+      if (n === LIGHTS.length) { $('say').textContent = 'Viel besser. Siehst du die Sterne?'; unlock(); }
+    });
+    $('next').onclick = climb;
+    show('hunt');
+  }
+
+  /* 2c. Höher hinauf, dabei wachsen die Berge */
+  const CLIMB = [
+    'Hier unten rauscht noch die Autobahn.',
+    'Hier hört man noch die Nachbarn.',
+    'Hier hört man noch Kuhglocken.',
+    'Hier hört man nur noch uns zwei.'
+  ];
+  const TRAIL = [[30, 190], [250, 150], [70, 105], [225, 62], [150, 18]];
+  function climb() {
+    $('hunt').innerHTML = `
+      <h2>Höher hinauf</h2>
+      <svg class="trail" viewBox="0 0 280 210" aria-hidden="true">
+        <polyline points="${TRAIL.join(' ')}"/>
+        ${TRAIL.map(t => `<circle cx="${t[0]}" cy="${t[1]}" r="5"/>`).join('')}
+        <g id="lamp" style="transform:translate(${TRAIL[0][0]}px,${TRAIL[0][1]}px)"><circle class="halo" r="20"/><circle class="core" r="8"/></g>
+      </svg>
+      <p class="say" id="say" aria-live="polite">Unser Ziel liegt ein gutes Stück weiter oben.</p>
+      <button class="btn" id="up">Weiter hinauf</button>`;
+    let n = 0;
+    $('up').onclick = () => {
+      if (n === CLIMB.length) return hunt();
+      $('say').textContent = CLIMB[n++];
+      $('lamp').style.transform = `translate(${TRAIL[n][0]}px,${TRAIL[n][1]}px)`;
+      document.body.style.setProperty('--up', 420 - n * 48 + 'px');
+      if (n === CLIMB.length) $('up').textContent = 'In den Himmel schauen';
+    };
+    show('hunt');
+  }
+
+  /* 2d. Sternensuche mit Hinweisen */
   const STAR = '<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 1l3.700 11.300L31 16l-11.300 3.700L16 31l-3.700-11.300L1 16l11.300-3.700z"/></svg>';
   function hunt() {
     $('hunt').innerHTML = `
@@ -233,7 +313,7 @@
     $('again').onclick = () => { store.clear(); location.reload(); };
   }
 
-  $('open').onclick = () => { fireworks(false); hunt(); };
+  $('open').onclick = () => { fireworks(false); pack(); };
   addEventListener('resize', () => { drawStars(); sizeFw(); });
   drawStars(); sizeFw();
 

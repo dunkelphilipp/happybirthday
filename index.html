@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#0b1430">
+<title>Für dich</title>
+<meta property="og:title" content="Für dich">
+<meta property="og:description" content="Da wartet etwas auf dich.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%23ffc46b' d='M16 2l3.5 10.5L30 16l-10.500 3.500L16 30l-3.500-10.500L2 16l10.500-3.500z'/></svg>">
+<link rel="preload" href="fonts/young-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-stage="countdown">
+<canvas id="stars" aria-hidden="true"></canvas>
+
+<div class="scene" aria-hidden="true">
+  <svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMax slice">
+    <defs>
+      <radialGradient id="glow"><stop offset="0" stop-color="#ffb14e" stop-opacity=".6"/><stop offset="1" stop-color="#ffb14e" stop-opacity="0"/></radialGradient>
+      <linearGradient id="felt" x1="0" x2="1"><stop offset="0" stop-color="#8d96b8"/><stop offset=".5" stop-color="#ffe9c4"/><stop offset="1" stop-color="#8d96b8"/></linearGradient>
+      <pattern id="key" width="16" height="12" patternUnits="userSpaceOnUse"><path d="M0 10h13V2H4v5h5" fill="none" stroke="#2f49a0" stroke-width="2"/></pattern>
+    </defs>
+    <path class="m m1" fill="#1b2a57" d="M0 430 130 300l80 60 140-190 95 110 70-60 130 150 120-190 110 130 90-80 235 210v420H0z"/>
+    <path class="m m2" fill="#142047" d="M0 520 160 400l110 80 150-130 170 150 160-90 140 70 150-120 160 130v300H0z"/>
+    <path class="m m3" fill="#0c1533" d="M0 610q170-60 340-30t330 10 300-20 230 10v220H0z"/>
+    <g class="yurt" transform="translate(600 592)">
+      <ellipse class="light" cx="0" cy="-25" rx="260" ry="130" fill="url(#glow)"/>
+      <g class="smoke" fill="none" stroke="#c9d1ea" stroke-width="5" stroke-linecap="round">
+        <path d="M-52-128q-12-16 0-30t0-30"/><path d="M-52-128q-12-16 0-30t0-30"/>
+      </g>
+      <path d="M-56-125h8v45h-8z" fill="#59638a"/>
+      <path d="M-112-58Q-50-108-14-112h28q36 4 98 54z" fill="url(#felt)"/>
+      <path d="M-14-112q14-14 28 0z" fill="#ffcf7d"/>
+      <path d="M-104-58h208l-5 62H-99z" fill="url(#felt)"/>
+      <path d="M-110-60h220v12h-220z" fill="url(#key)"/>
+      <path d="M-24-46h48V4h-48z" fill="#a4561d"/>
+      <path class="door" d="M-18-40h36V4h-36z" fill="#ffc46b"/>
+      <path d="M-18-40-32-34V8l14-4z" fill="#c8702a"/>
+      <path d="M-130 4h260v8h-260z" fill="#4a3526"/>
+    </g>
+  </svg>
+</div>
+<canvas id="fw" aria-hidden="true"></canvas>
+
+<main>
+  <section id="countdown" class="stage">
+    <h1>Bald, Meli.</h1>
+    <div class="clock" role="timer" aria-label="Countdown bis Mitternacht">
+      <div><b id="h">--</b><span>Stunden</span></div>
+      <div><b id="m">--</b><span>Minuten</span></div>
+      <div><b id="s">--</b><span>Sekunden</span></div>
+    </div>
+    <p id="waiting">Um Mitternacht geht es hier weiter.</p>
+  </section>
+
+  <section id="party" class="stage" hidden>
+    <h1>Alles Gute zum Geburtstag, Meli!</h1>
+    <button class="btn" id="open" hidden>Geschenk öffnen</button>
+  </section>
+
+  <section id="hunt" class="stage" hidden></section>
+  <div id="gift" hidden></div>
+</main>
+<noscript><p style="padding:2rem;color:#fff">Bitte aktiviere JavaScript, damit es hier weitergeht.</p></noscript>
+<script src="script.js"></script>
+</body>
+</html>
